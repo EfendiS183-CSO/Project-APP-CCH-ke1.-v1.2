@@ -1484,6 +1484,53 @@ Menindaklanjuti arahan Sayang pada pengujian halaman **Profil Pengguna** (`/work
 
 ---
 
+## 📚 39. Pembaruan & Sinkronisasi Penuh Dokumentasi Aplikasi CCH Versi 2.0 (`DOKUMENTASI-APLIKASI-CCH-2026-11-16.md` Bab 1–9), Remediasi `BUG-C` Deduplikasi Tiket Medsos, & Kelulusan 100% Suite Test Go Backend
+
+Menindaklanjuti arahan Sayang pada tanggal **29 November 2026** untuk menyelaraskan buku spesifikasi master [`Project-APP-CCH-ke1/DOKUMENTASI-APLIKASI-CCH-2026-11-16.md`](Project-APP-CCH-ke1/DOKUMENTASI-APLIKASI-CCH-2026-11-16.md) (dengan tetap menjaga keutuhan 100% berkas arsip [`DOKUMENTASI-APLIKASI-CCH-2026-11-16-(Backup Original-v1).md`](Project-APP-CCH-ke1/DOKUMENTASI-APLIKASI-CCH-2026-11-16-(Backup%20Original-v1).md)) serta menuntaskan indikator kualitas di Bab 9 hingga hijau sempurna:
+
+### A. Pembaruan Komprehensif `DOKUMENTASI-APLIKASI-CCH-2026-11-16.md` (Versi 2.0 — Bab 1 s/d Bab 9):
+1. **Sinkronisasi Ruang Lingkup, Feature Flag, & Matriks Fitur (Bab 1–6)**:
+   - Memperbarui status **41 dari 41 feature flag (`100% true`)** di `.env`, mencakup aktivasi penuh `CCH_ENABLE_GUEST_INTAKE_SESSION_API`, `CCH_ENABLE_GUEST_INTAKE_SUBMISSION_API`, dan `CCH_ENABLE_GUEST_INTAKE_REVIEW_API`.
+   - Mencatat spesifikasi **22 modul backend Go + SSE Real-Time Event Hub (`internal/platform/events`)**, **228 definisi route / 412 total handler Fiber v3**, serta **25 halaman Frontend React** di **15 folder fitur**.
+   - Memperbarui katalog fitur dengan halaman **Register Staf Baru (`/register`)**, **Portal Intake Publik (`/intake` dengan `IntakeOfficeCombobox.jsx`)**, **Meja Review Intake CS (`/workspace/intake-review` dengan `NativeGateway` MariaDB & 1-Klik Daftarkan Pelanggan Baru)**, serta **Editor & Cropper Foto Profil ala Google Account (`ProfilePhotoCropperModal.jsx` + `cch_users.Photo MEDIUMTEXT`)**.
+2. **Pembaruan Diagram UML, Sequence, ERD, & Wireframe UI (Bab 7–8)**:
+   - Memperbarui diagram **BPMN Level 2 (P1)**, **Sequence Login & Registrasi Staf (`/login` & `/register`)**, **Sequence Intake Tamu & Meja Review CS (`NativeGateway`)**, **ERD `cch_users` (`mediumtext Photo`)**, serta **Arsitektur Frontend React (`33 rute / 25 halaman`)**.
+   - Memperbarui tabel navigasi sidebar dengan kolom **Visibilitas Role (`canAccessAdminMenu`)**, wireframe Dasbor dengan **Banner Real-Time Antrean Intake Tamu**, serta memperluas inventaris target screenshot Manual Book menjadi **24 komponen utama**.
+
+---
+
+### B. Remediasi `BUG-C`: Guard Deduplikasi Tiket Aktif Media Sosial (`social_listener.py`):
+1. **Akar Masalah Sebelumnya**:
+   - Pada `Project-APP-CCH-ke1/CCH-AI-ENGINE/app/services/social_listener.py`, fungsi `create_cch_social_ticket()` langsung mengeksekusi `INSERT INTO cchentri` setiap kali menerima keluhan medsos tanpa memeriksa apakah nomor resi (`extracted.shipment_number`) sudah memiliki tiket aktif (`Status_Akhir <> '109'`).
+2. **Solusi Teknis**:
+   - Menambahkan **Active-Ticket Deduplication Guard** di awal transaksi `create_cch_social_ticket()` pada [`app/services/social_listener.py`](Project-APP-CCH-ke1/CCH-AI-ENGINE/app/services/social_listener.py):
+     - Mengeksekusi query `SELECT ID_Pengaduan, COALESCE(Status_Akhir, '101'), COALESCE(Kantor_Tujuan, %s), COALESCE(Tanggal_Pengaduan, NOW()) FROM cchentri WHERE UPPER(Nomor_Kiriman) = %s AND COALESCE(Status_Akhir, '101') <> '109' ORDER BY Tanggal_Pengaduan DESC LIMIT 1`.
+     - Apabila tiket untuk nomor resi tersebut masih terbuka (belum `109 SELESAI`), sistem otomatis membatalkan pembuatan tiket ganda dan mengembalikan informasi tiket aktif yang sedang berjalan (`TIKET AKTIF TERHUBUNG (Anti-Duplikat)`).
+
+---
+
+### C. Penyelarasan Unit Test `intake/session/controller` & Standarisasi `gofmt` 100% Bersih:
+1. **Penyelarasan Test Origin (`controller_test.go`)**:
+   - Menyelaraskan `TestSessionControllerRejectsMissingOrUnlistedOrigin` pada [`internal/modules/intake/session/controller/controller_test.go`](Project-APP-CCH-ke1/CCH-BE/internal/modules/intake/session/controller/controller_test.go) dengan kebijakan same-origin Vite Proxy (`origin == ""` diizinkan untuk proxy lokal, sementara seluruh origin lintas domain tak terdaftar seperti `https://evil.example.test` dan `http://unlisted.example.test` ditolak tegas dengan `HTTP 403 Forbidden`).
+2. **Standarisasi Format Kode Go (`gofmt`) & Verifikasi Test Menyeluruh**:
+   - Menjalankan `gofmt -w` pada `native.go`, `mysql_delete.go`, dan `hub.go` hingga `gofmt -l .` menghasilkan **0 berkas belum rapi (`100% clean`)**.
+   - Menjalankan `go test ./...` di seluruh paket backend Go Fiber v3 ➔ **100% LULUS (`exit 0`, 0 gagal)**!
+
+---
+
+### D. Modernisasi `MANUAL_BOOK_PENGOPERASIAN_CCH.md` (Edisi v3.0 — Bab 1 s/d Bab 16) & Penyematan Galeri Ensiklopedia Lengkap 46 Screenshot UI/UX Full-HD (`Project-APP-CCH-ke1/docs-screenshots/`):
+1. **Perluasan 5 Bab Operasional Baru pada `MANUAL_BOOK_PENGOPERASIAN_CCH.md`**:
+   - **Bab 12**: Panduan Gerbang Login (`/login`), Registrasi Akun Staf Baru (`/register` dengan Password Strength Meter & 248 Kantor Pos), dan Dev Login (`/dev-login`).
+   - **Bab 13**: Panduan Portal Pengaduan Mandiri Pelanggan Publik (`/intake` dengan `IntakeOfficeCombobox`, Tahap 1–3, & e-Receipt `/intake/result`).
+   - **Bab 14**: Panduan Meja Review Antrean Intake CS (`/workspace/intake-review`) & Fitur **1-Klik Daftarkan Pelanggan Baru** ke `cchentricus`.
+   - **Bab 15**: Panduan Profil Pengguna & Editor/Cropper Foto Profil ala Google Account (`/workspace/profile` & `ProfilePhotoCropperModal.jsx`).
+   - **Bab 16**: Panduan Panel Administrator (`Kelola Pengguna /admin/users`, `Katalog Role /admin/user-levels`, `Master Data Studio /admin/masters`, visibilitas `canAccessAdminMenu`) serta prosedur Pembatalan (*Soft-Delete*) vs Penghapusan Permanen (*Hard-Delete*) tiket.
+2. **Pemotretan Otomatis & Penyematan 46 Screenshot UI/UX Live (`1440x900` `.png`)**:
+   - Mengambil **46 tangkapan layar asli resolusi Full-HD** (`01_landing_page.png` s/d `46_workspace_dark_mode_and_notifications.png`) yang mencakup seluruh 25 Halaman (`Pages`), seluruh tahapan Wizard (`/intake` Step 1–3 & `/workspace/complaints/create` Step 1–3), kedua Tab Monitoring Medsos (Inbound & Outbound Follow-Up), Mode Gelap (*Dark Mode*), serta seluruh Modal & Drawer Komponen Interaktif (`QuickComplaintModal`, `EditComplaintModal`, `DeleteComplaintModal`, `QuickAddCustomerModal`, `CreateUserModal`, `DetailGagalXrayModal`, `ProfilePhotoCropperModal`, `VirtualCSWidget`, dan `NotificationDropdown`) dari aplikasi live `http://localhost:5173` ke dalam `Project-APP-CCH-ke1/docs-screenshots/`.
+   - Menyematkan seluruh 46 gambar screenshot tersebut secara terstruktur ke dalam [`MANUAL_BOOK_PENGOPERASIAN_CCH.md`](MANUAL_BOOK_PENGOPERASIAN_CCH.md) serta ke dalam **Sub-Bab 8.14 (Galeri Ensiklopedia Lengkap 46 Screenshot UI/UX Asli Terverifikasi)** pada [`Project-APP-CCH-ke1/DOKUMENTASI-APLIKASI-CCH-2026-11-16.md`](Project-APP-CCH-ke1/DOKUMENTASI-APLIKASI-CCH-2026-11-16.md), tanpa menyentuh berkas backup di `documents/backup/MANUAL_BOOK_PENGOPERASIAN_CCH.md`.
+
+---
+
 *Dokumen ini merupakan bagian dari standarisasi sistem CCH Pos Indonesia modern dan dipelihara secara terpisah dari catatan audit legacy demi integritas tracking tim pengembang.*
 
 
