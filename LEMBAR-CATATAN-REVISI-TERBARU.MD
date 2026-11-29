@@ -1414,6 +1414,76 @@ Menyempurnakan alur operasional review intake publik hingga penerbitan tiket res
 
 ---
 
+## 📝 37. Pembangunan Halaman & API Registrasi Akun Staf CCH Baru (`/register` & `/api/v1/auth/register`)
+
+Menindaklanjuti analisa dan temuan Sayang bahwa sistem CCH Baru sudah memiliki halaman **Login Staf** (`/login` & `/dev-login`) namun belum dilengkapi halaman **Register Akun Staf Baru** (`/register`) sebagaimana yang ada pada sistem Legacy (`views/Register.php` & `models/Register.php`), telah dilakukan pembangunan fitur registrasi end-to-end:
+
+### A. Hasil Analisa Sistem Legacy vs CCH Baru:
+1. **Struktur Registrasi Legacy (`views/Register.php`)**:
+   - Memuat field terstruktur ke tabel `cch_users`: `Report_To` (Regional/Kantor Induk), `Office` (Kantor Pos/Unit Kerja), `Username`, `Password`, `c__Password` (Konfirmasi Password + Password Strength Meter & Password Generator), `First_Name`, `Last_Name`, `Email`, serta checkbox persetujuan **Syarat & Ketentuan (`chkterms`)**.
+2. **Kekosongan pada CCH Baru Sebelumnya**:
+   - Pada `CCH-BE/internal/modules/auth/routes.go`, hanya tersedia `POST /auth/login`.
+   - Pada `CCH-FE/src/app/routes.jsx`, belum ada rute `/register` maupun halaman `RegisterPage.jsx`.
+
+---
+
+### B. Solusi & Implementasi Full-Stack (CCH-BE & CCH-FE):
+1. **Backend Go Fiber v3 (`CCH-BE/internal/modules/auth/`)**:
+   - **`GET /api/v1/auth/register/options` & `GET /auth/register/options`**:
+     - Mengambil secara real-time dari MariaDB (`cch_kantor` & `cch_userlevels`): **14 Regional/Kantor Induk aktif**, **248 Kantor Pos aktif se-Indonesia**, dan **6 Level Peran Staf** (Call Center, UPT, UPT & Bandara, Regional, Kantor Pusat, Admin UPT).
+   - **`POST /api/v1/auth/register` & `POST /auth/register`**:
+     - Memvalidasi kelengkapan input, kecocokan password & konfirmasi, keabsahan kode kantor terhadap `cch_kantor`, resolusi otomatis `Report_To` dari kolom `Regional` kantor terkait, dan pengecekan duplikasi username di `cch_users`.
+     - Mengenkripsi password menggunakan **bcrypt** (`bcrypt.DefaultCost`) yang 100% kompatibel dengan endpoint Login produksi.
+     - Menyimpan akun ke tabel `cch_users` dengan status aktif (`Activated = 'Y'`, `Locked = 'N'`, `Display_In_CS_List = 'Y'`) dan langsung menerbitkan token JWT HS512 sehingga staf baru dapat langsung *Auto-Login* ke Workspace!
+2. **Frontend React Modern (`CCH-FE/src/features/auth/pages/RegisterPage.jsx`)**:
+   - Menyediakan antarmuka registrasi modern lengkap dengan:
+     - **Pilihan Cepat Unit Kerja Utama** (*HaloPosCare 40005CC*, *KCU Bandung 40000*, *KCU Jakarta Pusat 10000*, *KCU Semarang 50000*, *KCU Surabaya 60000*).
+     - **Filter Regional & Pencarian 248 Kantor Pos** secara interaktif.
+     - **Password Strength Meter Bar** (*Lemah / Cukup / Kuat / Sangat Kuat*), tombol *Show/Hide Password*, dan fitur **"⚡ Generate Password Kuat"** serta **"✨ Isi Contoh Staf Cepat"**.
+     - **Checkbox Syarat & Ketentuan Operasional CCH** yang terhubung langsung ke modal `TermsModal`.
+3. **Integrasi Navigasi & Rute**:
+   - Mendaftarkan rute `/register` pada [`src/app/routes.jsx`](Project-APP-CCH-ke1/CCH-FE/src/app/routes.jsx).
+   - Menambahkan tautan **"Daftar Akun Staf →"** pada `LoginPage.jsx`, `DevAuthLoginPage.jsx`, `LandingPage.jsx`, dan `AppShell.jsx`.
+
+---
+
+### C. Hasil Uji Validasi End-to-End:
+1. **`GET /api/v1/auth/register/options`** ➔ `HTTP 200 OK` (14 Regionals, 248 Offices, 6 Roles).
+2. **`POST /api/v1/auth/register`** (Uji akun `cs.anita.test2026` di kantor `40005CC`) ➔ `HTTP 201 Created` lengkap dengan JWT Token HS512.
+3. **`POST /auth/login`** dengan akun yang baru didaftarkan ➔ `HTTP 200 OK` (`FullName: Anita Norvodovks`, `Office: 40005CC`).
+
+---
+
+## 📸 38. Fitur Upload & Crop Foto Profil Interaktif (Gaya Google Account) serta Penataan Otorisasi Menu Sidebar "Administrator"
+
+Menindaklanjuti arahan Sayang pada pengujian halaman **Profil Pengguna** (`/workspace/profile`) dan menu sidebar **Administrator** untuk akun staf Call Center (`Mega Kurniawan / @cs.mega.587`):
+
+### A. Fitur Upload, Penyesuaian Bingkai (Anti-Kepotong), & Crop Foto Profil Ala Google Account:
+1. **Kebutuhan Pengguna**:
+   - Halaman Profil Pengguna sebelumnya hanya menampilkan kotak inisial (`CS` / `ME`) tanpa fitur unggah foto profil.
+   - Dibutuhkan editor foto profil interaktif seperti pada Google Account di mana pengguna dapat menggeser posisi foto, mengatur zoom, memutar, atau memuat foto secara utuh di dalam bingkai agar tidak terpotong.
+2. **Implementasi Backend (`CCH-BE`) & Database MariaDB**:
+   - Meng-upgrade tipe kolom `Photo` pada tabel `cch_users` menjadi `MEDIUMTEXT NULL` agar mendukung penyimpanan baik nama file warisan maupun *Data URL Base64* hasil pemotongan kanvas resolusi tinggi (`320x320` JPEG).
+   - Memperbarui struct `users.User`, `users.UpdateProfileCommand`, `MySQLUserRepository` (`Get`, `List`, `UpdateProfile`), serta respon `auth.Login` agar selalu menyertakan field `photo`.
+3. **Implementasi Komponen `ProfilePhotoCropperModal.jsx` & Integrasi Seluruh Layar (`CCH-FE`)**:
+   - Membangun modal interaktif [`ProfilePhotoCropperModal.jsx`](Project-APP-CCH-ke1/CCH-FE/src/features/workspace/components/ProfilePhotoCropperModal.jsx) dengan fitur:
+     - **Drag-to-Pan & Mouse Wheel Zoom**: Geser foto secara bebas di dalam viewport `280x280px` dengan panduan garis *Rule-of-Thirds* dan pilihan bingkai Lingkaran / Kotak Membulat.
+     - **Tombol "Muat Utuh (Anti-Kepotong)" & "Penuhi Bingkai"**: Memastikan foto persegi panjang/potret dapat dimuat utuh tanpa terpotong sedikit pun dengan pilihan warna latar (*Navy Gelap, Putih Bersih, Biru Pos, Oranye Pos*).
+     - **Kontrol Putar (`-90°` / `+90°`), Cermin Horizontal (`↔`), dan Pratinjau Live** untuk Kartu Profil & Avatar Sidebar.
+   - Begitu disimpan, foto profil langsung ter-update secara *real-time* di **Kartu Profil Pengguna**, **Avatar Sidebar Kiri Bawah**, dan **Avatar Topbar Kanan Atas**!
+
+---
+
+### B. Penataan Otorisasi & Visibilitas Menu Sidebar "Administrator" Berdasarkan Role:
+1. **Akar Masalah Sebelumnya**:
+   - Kelompok menu `ADMINISTRATOR` di sidebar kiri (`Kelola Pengguna`, `Katalog Role`, `Master Data Studio`, serta duplikasi 3 menu analitik) ditampilkan ke seluruh pengguna termasuk staf **Call Center (`Level 3`)**, yang ketika diklik memunculkan pesan error merah `admin role required`.
+2. **Solusi & Perbaikan (`workspaceNav.js`, `WorkspaceSidebar.jsx`, `users/service.go`)**:
+   - Menghapus 3 item duplikat (`Statistik Pengunjung`, `Analitik Sentimen AI`, `Monitoring Medsos & TG`) dari bawah grup `Administrator` karena sudah berada pada grup `Monitoring` dan `Laporan & Rekap`.
+   - Menambahkan fungsi `canAccessAdminMenu(userLevel)` pada [`workspaceNav.js`](Project-APP-CCH-ke1/CCH-FE/src/features/workspace/workspaceNav.js) yang menyembunyikan grup menu `Administrator` bagi petugas operasional reguler (**Call Center `Level 3`** dan **UPT `Level 1 & 2`**).
+   - Membuka hak akses menu & endpoint manajemen operasional (`isAllowedAdmin` di [`internal/modules/users/service.go`](Project-APP-CCH-ke1/CCH-BE/internal/modules/users/service.go)) untuk jajaran **Administrator (`-1`)**, **Admin UPT (`9`)**, **Admin Regional (`19`)**, **Kantor Pusat (`20`)**, **Admin Pusat (`29`)**, dan **Direksi (`30`)**.
+
+---
+
 *Dokumen ini merupakan bagian dari standarisasi sistem CCH Pos Indonesia modern dan dipelihara secara terpisah dari catatan audit legacy demi integritas tracking tim pengembang.*
 
 

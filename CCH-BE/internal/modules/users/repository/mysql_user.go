@@ -69,6 +69,7 @@ func (r *MySQLUserRepository) List(ctx context.Context, query users.UserListQuer
 			COALESCE(l.User_Level_Name, ''),
 			COALESCE(u.Report_To, ''),
 			COALESCE(u.Office, ''),
+			COALESCE(u.Photo, ''),
 			u.Activated,
 			COALESCE(u.Locked, 'N'),
 			COALESCE(u.Current_Status, 'Logout'),
@@ -102,6 +103,7 @@ func (r *MySQLUserRepository) List(ctx context.Context, query users.UserListQuer
 			&u.UserLevelName,
 			&u.ReportTo,
 			&u.OfficeCode,
+			&u.Photo,
 			&u.Activated,
 			&u.Locked,
 			&u.CurrentStatus,
@@ -153,6 +155,7 @@ func (r *MySQLUserRepository) Get(ctx context.Context, username string) (users.U
 			COALESCE(l.User_Level_Name, ''),
 			COALESCE(u.Report_To, ''),
 			COALESCE(u.Office, ''),
+			COALESCE(u.Photo, ''),
 			u.Activated,
 			COALESCE(u.Locked, 'N'),
 			COALESCE(u.Current_Status, 'Logout'),
@@ -177,6 +180,7 @@ func (r *MySQLUserRepository) Get(ctx context.Context, username string) (users.U
 		&u.UserLevelName,
 		&u.ReportTo,
 		&u.OfficeCode,
+		&u.Photo,
 		&u.Activated,
 		&u.Locked,
 		&u.CurrentStatus,
@@ -357,25 +361,51 @@ func (r *MySQLUserRepository) UpdateProfile(ctx context.Context, cmd users.Updat
 	}
 
 	now := time.Now()
-	updateSQL := `
-		UPDATE cch_users SET
-			First_Name = ?,
-			Last_Name = ?,
-			Email = ?,
-			Phone = ?,
-			Date_Updated = ?,
-			Updated_By = ?
-		WHERE Username = ?`
-
-	res, err := r.db.ExecContext(ctx, updateSQL,
-		cmd.FirstName,
-		cmd.LastName,
-		cmd.Email,
-		cmd.Phone,
-		now,
-		cmd.Username,
-		cmd.Username,
+	var (
+		res sql.Result
+		err error
 	)
+	if cmd.Photo != nil {
+		updateSQL := `
+			UPDATE cch_users SET
+				First_Name = ?,
+				Last_Name = ?,
+				Email = ?,
+				Phone = ?,
+				Photo = ?,
+				Date_Updated = ?,
+				Updated_By = ?
+			WHERE Username = ?`
+		res, err = r.db.ExecContext(ctx, updateSQL,
+			cmd.FirstName,
+			cmd.LastName,
+			cmd.Email,
+			cmd.Phone,
+			*cmd.Photo,
+			now,
+			cmd.Username,
+			cmd.Username,
+		)
+	} else {
+		updateSQL := `
+			UPDATE cch_users SET
+				First_Name = ?,
+				Last_Name = ?,
+				Email = ?,
+				Phone = ?,
+				Date_Updated = ?,
+				Updated_By = ?
+			WHERE Username = ?`
+		res, err = r.db.ExecContext(ctx, updateSQL,
+			cmd.FirstName,
+			cmd.LastName,
+			cmd.Email,
+			cmd.Phone,
+			now,
+			cmd.Username,
+			cmd.Username,
+		)
+	}
 	if err != nil {
 		return users.User{}, fmt.Errorf("update profile: %w", err)
 	}

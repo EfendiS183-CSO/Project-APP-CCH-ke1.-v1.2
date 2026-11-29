@@ -3,6 +3,8 @@ import { Link, Outlet } from 'react-router-dom'
 import { Headset, HelpCircle, LogOut, Menu, ShieldCheck, User, X } from 'lucide-react'
 import { AuthContext } from '../../features/auth/auth-context.js'
 import { SidebarFooter, WorkspaceSidebar } from '../../features/workspace/WorkspaceSidebar.jsx'
+import { formatRoleLabel } from './workspaceNav.js'
+import { usersApi } from '../admin/api/usersApi.js'
 import { ThemeToggle } from '../../shared/theme/ThemeToggle.jsx'
 import { WorkspaceFooter } from './WorkspaceFooter.jsx'
 import { HelpModal } from '../content/components/HelpModal.jsx'
@@ -11,7 +13,6 @@ import { TermsModal } from '../content/components/TermsModal.jsx'
 import { QuickSearchBox } from './components/QuickSearchBox.jsx'
 import { NotificationDropdown } from './components/NotificationDropdown.jsx'
 import { VirtualCSWidget } from '../ai/components/VirtualCSWidget.jsx'
-
 
 function useClock() {
   const [now, setNow] = useState(() => new Date())
@@ -27,7 +28,8 @@ const timeFmt = new Intl.DateTimeFormat('id-ID', { hour: '2-digit', minute: '2-d
 
 function Topbar({ onOpenSidebar, onOpenHelp }) {
   const now = useClock()
-  const { isAuthenticated, logout } = useContext(AuthContext)
+  const { isAuthenticated, user, logout } = useContext(AuthContext)
+  const hasPhoto = Boolean(user?.photo && user.photo.startsWith('data:image/'))
 
   return (
     <header className="sticky top-0 z-20 flex h-16 sm:h-20 items-center justify-between gap-2 sm:gap-4 border-b border-slate-200 dark:border-slate-800 bg-white/80 dark:bg-slate-900/80 px-3 sm:px-6 lg:px-8 backdrop-blur-md transition-colors">
@@ -80,7 +82,7 @@ function Topbar({ onOpenSidebar, onOpenHelp }) {
           <HelpCircle size={18} />
         </button>
 
-        {/* Theme Switcher (Responsive single button on mobile, segmented on tablet/desktop) */}
+        {/* Theme Switcher */}
         <ThemeToggle />
 
         {/* Notifications & User Actions */}
@@ -98,11 +100,19 @@ function Topbar({ onOpenSidebar, onOpenHelp }) {
             <div className="flex items-center gap-1">
               <Link
                 to="/workspace/profile"
-                className="rounded-xl p-2 text-slate-500 dark:text-slate-400 transition hover:bg-slate-100 dark:hover:bg-slate-800 hover:text-blue-600 dark:hover:text-blue-400 cursor-pointer"
+                className="rounded-xl p-1.5 text-slate-500 dark:text-slate-400 transition hover:bg-slate-100 dark:hover:bg-slate-800 hover:text-blue-600 dark:hover:text-blue-400 cursor-pointer"
                 aria-label="Profil Saya"
                 title="Profil Saya"
               >
-                <User size={18} />
+                {hasPhoto ? (
+                  <img
+                    src={user.photo}
+                    alt="Profil"
+                    className="h-7 w-7 rounded-full object-cover border border-blue-500/40"
+                  />
+                ) : (
+                  <User size={18} />
+                )}
               </Link>
               <button
                 type="button"
@@ -155,25 +165,51 @@ export function WorkspaceLayout() {
   const [aboutOpen, setAboutOpen] = useState(false)
   const [termsOpen, setTermsOpen] = useState(false)
   const scrollContainerRef = useRef(null)
-  const { user } = useContext(AuthContext)
+  const { token, user, updateUser } = useContext(AuthContext)
+
+  // Hydrate full profile (name, level, photo) from database on mount
+  useEffect(() => {
+    if (!token) return
+    let active = true
+    usersApi
+      .getProfile(token)
+      .then((profile) => {
+        if (!active || !profile) return
+        const fullName = `${profile.first_name || ''} ${profile.last_name || ''}`.trim() || profile.username
+        updateUser?.({
+          username: profile.username,
+          full_name: fullName,
+          first_name: profile.first_name,
+          last_name: profile.last_name,
+          email: profile.email,
+          phone: profile.phone,
+          office: profile.office_code,
+          report_to: profile.report_to,
+          user_level: String(profile.user_level_id ?? ''),
+          role: profile.user_level_name || '',
+          photo: profile.photo || '',
+        })
+      })
+      .catch(() => {
+        // Ignore transient profile hydration errors
+      })
+    return () => {
+      active = false
+    }
+  }, [token, updateUser])
 
   const displayName = user?.full_name || user?.username || 'Staf Call Center'
-  const displayRole =
-    user?.user_level === '3'
-      ? 'Call Center'
-      : user?.user_level === '-1'
-        ? 'Administrator'
-        : 'Staf CCH'
+  const userLevel = String(user?.user_level || user?.user_level_id || '')
+  const displayRole = formatRoleLabel(userLevel, user?.role)
+  const userPhoto = user?.photo || ''
 
-  // The mobile drawer is closed by its own nav/overlay handlers rather than a
-  // route effect, avoiding a cascading render on every navigation.
   return (
     <div className="flex h-screen overflow-hidden bg-slate-50 dark:bg-slate-950 text-slate-800 dark:text-slate-100 transition-colors">
       {/* Desktop sidebar */}
       <aside className="z-20 hidden w-64 flex-col bg-slate-900 text-slate-300 shadow-xl md:flex">
         <SidebarBrand />
-        <WorkspaceSidebar />
-        <SidebarFooter username={displayName} role={displayRole} />
+        <WorkspaceSidebar userLevel={userLevel} />
+        <SidebarFooter username={displayName} role={displayRole} photo={userPhoto} />
       </aside>
 
       {/* Mobile sidebar */}
@@ -194,16 +230,16 @@ export function WorkspaceLayout() {
               <X size={18} />
             </button>
             <SidebarBrand />
-            <WorkspaceSidebar onNavigate={() => setSidebarOpen(false)} />
-            <SidebarFooter username={displayName} role={displayRole} />
+            <WorkspaceSidebar userLevel={userLevel} onNavigate={() => setSidebarOpen(false)} />
+            <SidebarFooter username={displayName} role={displayRole} photo={userPhoto} />
           </aside>
         </div>
       ) : null}
 
       <main className="flex flex-1 flex-col overflow-hidden">
-        <Topbar 
-          onOpenSidebar={() => setSidebarOpen(true)} 
-          onOpenHelp={() => setHelpOpen(true)} 
+        <Topbar
+          onOpenSidebar={() => setSidebarOpen(true)}
+          onOpenHelp={() => setHelpOpen(true)}
         />
         <div ref={scrollContainerRef} className="flex-1 overflow-y-auto flex flex-col">
           <div className="flex-1 p-4 lg:p-8 animate-fade-in">
@@ -228,4 +264,3 @@ export function WorkspaceLayout() {
     </div>
   )
 }
-

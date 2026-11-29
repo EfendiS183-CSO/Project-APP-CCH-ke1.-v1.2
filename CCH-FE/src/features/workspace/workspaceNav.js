@@ -18,6 +18,55 @@ import {
   Users,
 } from 'lucide-react'
 
+/**
+ * Levels authorized to view the Administrator & Operational Management menu group:
+ * -1: Administrator
+ *  9: Admin UPT
+ * 19: Admin Regional
+ * 20: Kantor Pusat
+ * 29: Admin Pusat
+ * 30: Direksi
+ * (Regular Call Center '3' and regular UPT '1'/'2' do not see this section)
+ */
+const ADMIN_MENU_LEVELS = new Set(['-1', '9', '19', '20', '29', '30'])
+
+export function canAccessAdminMenu(userLevel) {
+  if (!userLevel) return false
+  const parts = String(userLevel)
+    .split(',')
+    .map((p) => p.trim())
+  return parts.some((lvl) => ADMIN_MENU_LEVELS.has(lvl))
+}
+
+export function formatRoleLabel(userLevel, roleName = '') {
+  if (roleName && roleName.trim()) return roleName.trim()
+  const lvl = String(userLevel || '').trim()
+  switch (lvl) {
+    case '-1':
+      return 'Administrator'
+    case '1':
+      return 'UPT Kantor Pos'
+    case '2':
+      return 'UPT & Bandara'
+    case '3':
+      return 'Call Center'
+    case '9':
+      return 'Admin UPT'
+    case '10':
+      return 'Regional'
+    case '19':
+      return 'Admin Regional'
+    case '20':
+      return 'Kantor Pusat'
+    case '29':
+      return 'Admin Pusat'
+    case '30':
+      return 'Direksi'
+    default:
+      return 'Staf CCH'
+  }
+}
+
 /** Workspace navigation model. Grouped like the reference design. */
 export const WORKSPACE_NAV = [
   {
@@ -46,18 +95,15 @@ export const WORKSPACE_NAV = [
       { to: '/workspace/reports/duration', icon: Clock, label: 'Rekap & Rincian Durasi (SLA)' },
       { to: '/workspace/stats/visitors', icon: BarChart3, label: 'Statistik Pengunjung' },
       { to: '/workspace/analytics/sentiment', icon: Sparkles, label: 'Analitik Sentimen AI' },
-      { to: '/workspace/ai/social-monitoring', icon: Share2, label: 'Monitoring Medsos & TG' },
     ],
   },
   {
     label: 'Administrator',
+    adminOnly: true,
     items: [
       { to: '/admin/users', icon: Users, label: 'Kelola Pengguna' },
       { to: '/admin/user-levels', icon: Shield, label: 'Katalog Role' },
       { to: '/admin/masters', icon: Database, label: 'Master Data Studio' },
-      { to: '/workspace/stats/visitors', icon: BarChart3, label: 'Statistik Pengunjung' },
-      { to: '/workspace/analytics/sentiment', icon: Sparkles, label: 'Analitik Sentimen AI' },
-      { to: '/workspace/ai/social-monitoring', icon: Share2, label: 'Monitoring Medsos & TG' },
     ],
   },
 ]

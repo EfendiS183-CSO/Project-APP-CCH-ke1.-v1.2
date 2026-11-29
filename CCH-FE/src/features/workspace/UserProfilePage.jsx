@@ -2,8 +2,10 @@ import { useContext, useEffect, useState } from 'react'
 import {
   AlertCircle,
   Building2,
+  Camera,
   CheckCircle2,
   Clock,
+  Crop,
   KeyRound,
   Lock,
   Mail,
@@ -19,9 +21,10 @@ import { PageHeader } from '../../shared/ui/PageHeader.jsx'
 import { Card } from '../../shared/ui/Card.jsx'
 import { Button } from '../../shared/ui/Button.jsx'
 import { Badge } from '../../shared/ui/Badge.jsx'
+import { ProfilePhotoCropperModal } from './components/ProfilePhotoCropperModal.jsx'
 
 export function UserProfilePage() {
-  const { token, user: authUser } = useContext(AuthContext)
+  const { token, user: authUser, updateUser } = useContext(AuthContext)
 
   // Profile data
   const [profile, setProfile] = useState(null)
@@ -38,6 +41,10 @@ export function UserProfilePage() {
     phone: '',
   })
   const [savingProfile, setSavingProfile] = useState(false)
+
+  // Photo Cropper Modal State
+  const [isCropperOpen, setIsCropperOpen] = useState(false)
+  const [savingPhoto, setSavingPhoto] = useState(false)
 
   // Password Change Form
   const [passwordData, setPasswordData] = useState({
@@ -96,11 +103,44 @@ export function UserProfilePage() {
     try {
       const updated = await usersApi.updateProfile(token, formData)
       setProfile(updated)
+      const fullName = `${updated.first_name || ''} ${updated.last_name || ''}`.trim() || updated.username
+      updateUser?.({
+        full_name: fullName,
+        first_name: updated.first_name,
+        last_name: updated.last_name,
+        email: updated.email,
+        phone: updated.phone,
+      })
       showToast('Profil berhasil diperbarui!')
     } catch (err) {
       showToast(err.message || 'Gagal menyimpan profil', 'error')
     } finally {
       setSavingProfile(false)
+    }
+  }
+
+  // Handle Cropped Photo Save
+  const handleSaveCroppedPhoto = async (croppedDataUrl) => {
+    setSavingPhoto(true)
+    try {
+      const updated = await usersApi.updateProfile(token, {
+        ...formData,
+        photo: croppedDataUrl,
+      })
+      setProfile(updated)
+      updateUser?.({
+        photo: updated.photo || croppedDataUrl || '',
+      })
+      setIsCropperOpen(false)
+      showToast(
+        croppedDataUrl
+          ? 'Foto profil berhasil disesuaikan dan disimpan!'
+          : 'Foto profil berhasil dihapus.'
+      )
+    } catch (err) {
+      showToast(err.message || 'Gagal menyimpan foto profil.', 'error')
+    } finally {
+      setSavingPhoto(false)
     }
   }
 
@@ -131,16 +171,21 @@ export function UserProfilePage() {
     }
   }
 
-  const initials = profile?.username
-    ? profile.username.slice(0, 2).toUpperCase()
-    : authUser?.username?.slice(0, 2).toUpperCase() || 'US'
+  const displayFullName =
+    profile?.first_name || profile?.last_name
+      ? `${profile.first_name} ${profile.last_name}`.trim()
+      : profile?.username || authUser?.username || 'User'
+
+  const initials = displayFullName.slice(0, 2).toUpperCase()
+  const activePhoto = profile?.photo || authUser?.photo || ''
+  const hasPhoto = Boolean(activePhoto && activePhoto.startsWith('data:image/'))
 
   return (
     <div className="space-y-6 pb-12">
       <PageHeader
         eyebrow="Manajemen Akun"
         title="Profil Pengguna"
-        subtitle="Kelola informasi profil pribadi dan kredensial keamanan akun Anda di POS CCH."
+        subtitle="Kelola foto profil, informasi pribadi, dan kredensial keamanan akun Anda di POS CCH."
       />
 
       {/* Toast Alert */}
@@ -171,20 +216,62 @@ export function UserProfilePage() {
         </Card>
       ) : (
         <div className="grid grid-cols-1 gap-6 lg:grid-cols-3">
-          {/* Left Column: Profile Card & Role Badges */}
+          {/* Left Column: Profile Card & Photo Avatar */}
           <div className="space-y-6 lg:col-span-1">
             <Card className="p-6">
               <div className="flex flex-col items-center text-center">
-                <div className="relative mb-4">
-                  <div className="flex h-24 w-24 items-center justify-center rounded-2xl bg-gradient-to-br from-blue-600 to-indigo-700 text-3xl font-extrabold text-white shadow-xl shadow-blue-500/20">
-                    {initials}
-                  </div>
-                  <span className="absolute bottom-0 right-0 h-5 w-5 rounded-full border-2 border-white bg-emerald-500 dark:border-slate-900" />
+                {/* Interactive Avatar with Google-style Camera Overlay */}
+                <div className="relative mb-3 group">
+                  <button
+                    type="button"
+                    onClick={() => setIsCropperOpen(true)}
+                    title="Klik untuk mengunggah atau menyesuaikan bingkai foto profil"
+                    className="relative flex h-28 w-28 items-center justify-center overflow-hidden rounded-3xl border-4 border-white dark:border-slate-800 bg-gradient-to-br from-blue-600 to-indigo-700 text-3xl font-extrabold text-white shadow-xl shadow-blue-500/20 transition-transform group-hover:scale-[1.02] cursor-pointer"
+                  >
+                    {hasPhoto ? (
+                      <img
+                        src={activePhoto}
+                        alt={displayFullName}
+                        className="h-full w-full object-cover"
+                      />
+                    ) : (
+                      <span>{initials}</span>
+                    )}
+
+                    {/* Hover Overlay like Google Account */}
+                    <div className="absolute inset-0 flex flex-col items-center justify-center bg-slate-950/60 opacity-0 transition-opacity group-hover:opacity-100 text-white">
+                      <Camera size={22} className="mb-1" />
+                      <span className="text-[10px] font-bold uppercase tracking-wider">
+                        {hasPhoto ? 'Sesuaikan' : 'Upload Foto'}
+                      </span>
+                    </div>
+                  </button>
+
+                  {/* Camera Floating Action Badge */}
+                  <button
+                    type="button"
+                    onClick={() => setIsCropperOpen(true)}
+                    title="Ubah & Crop Foto Profil"
+                    className="absolute -bottom-1 -right-1 flex h-9 w-9 items-center justify-center rounded-full border-2 border-white dark:border-slate-900 bg-blue-600 hover:bg-blue-700 text-white shadow-md transition cursor-pointer"
+                  >
+                    <Camera size={15} />
+                  </button>
                 </div>
+
+                {/* Upload & Frame Crop Action Buttons */}
+                <div className="mb-4 flex flex-wrap items-center justify-center gap-2">
+                  <button
+                    type="button"
+                    onClick={() => setIsCropperOpen(true)}
+                    className="inline-flex items-center gap-1.5 rounded-xl border border-blue-200 dark:border-blue-800 bg-blue-50/80 dark:bg-blue-950/50 px-3 py-1.5 text-xs font-semibold text-blue-700 dark:text-blue-300 hover:bg-blue-100 transition cursor-pointer"
+                  >
+                    <Crop size={13} />
+                    {hasPhoto ? 'Ubah / Sesuaikan Bingkai Foto' : 'Upload & Crop Foto Profil'}
+                  </button>
+                </div>
+
                 <h2 className="text-xl font-bold text-slate-800 dark:text-slate-100">
-                  {profile?.first_name || profile?.last_name
-                    ? `${profile.first_name} ${profile.last_name}`.trim()
-                    : profile?.username}
+                  {displayFullName}
                 </h2>
                 <p className="text-xs text-slate-500 dark:text-slate-400">@{profile?.username}</p>
 
@@ -242,7 +329,7 @@ export function UserProfilePage() {
             </Card>
           </div>
 
-          {/* Right Column: Edit Profile & Change Password Tabs / Panels */}
+          {/* Right Column: Edit Profile & Change Password Panels */}
           <div className="space-y-6 lg:col-span-2">
             {/* Edit Personal Info */}
             <Card className="p-6">
@@ -405,6 +492,15 @@ export function UserProfilePage() {
           </div>
         </div>
       )}
+
+      {/* Google Account-style Profile Photo Cropper Modal */}
+      <ProfilePhotoCropperModal
+        isOpen={isCropperOpen}
+        onClose={() => setIsCropperOpen(false)}
+        currentPhoto={activePhoto}
+        onSavePhoto={handleSaveCroppedPhoto}
+        saving={savingPhoto}
+      />
     </div>
   )
 }

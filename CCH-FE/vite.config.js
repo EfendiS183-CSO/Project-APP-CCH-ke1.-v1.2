@@ -22,7 +22,7 @@ export default defineConfig(({ mode }) => {
     plugins: [react(), tailwindcss()],
     server: {
       proxy: {
-        '/auth/login': backendProxy,
+        '/auth': backendProxy,
         '/dev/login': backendProxy,
         '/dev/register': backendProxy,
         '/api/v1': backendProxy,

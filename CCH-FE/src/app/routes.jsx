@@ -4,6 +4,7 @@ import { AuthLayout } from './layouts/AuthLayout.jsx'
 import { RequireAuth } from './guards/RequireAuth.jsx'
 import LoginPage from '../features/auth/pages/LoginPage.jsx'
 import DevAuthLoginPage from '../features/auth/pages/DevAuthLoginPage.jsx'
+import RegisterPage from '../features/auth/pages/RegisterPage.jsx'
 import LandingPage from '../features/home/pages/LandingPage.jsx'
 import GuestIntakePage from '../features/intake/submission/pages/GuestIntakePage.jsx'
 import IntakeResultPage from '../features/intake/submission/pages/IntakeResultPage.jsx'
@@ -50,6 +51,7 @@ export const AppRoutes = createBrowserRouter([
     element: <AuthLayout />,
     children: [
       { path: 'login', element: <LoginPage /> },
+      { path: 'register', element: <RegisterPage /> },
       { path: 'dev-login', element: <DevAuthLoginPage /> },
     ],
   },

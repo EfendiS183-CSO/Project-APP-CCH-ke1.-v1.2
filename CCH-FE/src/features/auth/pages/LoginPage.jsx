@@ -234,11 +234,17 @@ export default function LoginPage() {
             </div>
           </div>
 
-          {/* Dev Login Link */}
-          <div className="mt-4 text-center">
-            <p className="text-sm text-slate-600">
+          {/* Register & Dev Login Links */}
+          <div className="mt-4 space-y-2 text-center">
+            <p className="text-sm text-slate-600 dark:text-slate-400">
+              Staf baru belum punya akun?{' '}
+              <Link to="/register" className="text-blue-600 dark:text-blue-400 hover:text-blue-700 font-semibold hover:underline transition">
+                Daftar Akun Staf →
+              </Link>
+            </p>
+            <p className="text-sm text-slate-600 dark:text-slate-400">
               Mode Development?{' '}
-              <Link to="/dev-login" className="text-blue-600 hover:text-blue-700 font-medium hover:underline transition">
+              <Link to="/dev-login" className="text-orange-600 dark:text-orange-400 hover:text-orange-700 font-medium hover:underline transition">
                 Login tanpa password →
               </Link>
             </p>

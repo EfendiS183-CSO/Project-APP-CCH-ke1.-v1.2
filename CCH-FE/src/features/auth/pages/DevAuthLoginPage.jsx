@@ -204,12 +204,18 @@ export default function DevAuthLoginPage() {
             </div>
           </div>
 
-          {/* Production Login Link */}
-          <div className="mt-5 text-center">
-            <p className="text-sm text-slate-600">
+          {/* Production Login & Register Links */}
+          <div className="mt-5 space-y-2 text-center">
+            <p className="text-sm text-slate-600 dark:text-slate-400">
               Mode Production?{' '}
-              <Link to="/login" className="text-blue-600 hover:text-blue-700 font-medium hover:underline transition">
+              <Link to="/login" className="text-blue-600 dark:text-blue-400 hover:text-blue-700 font-medium hover:underline transition">
                 Login dengan password →
+              </Link>
+            </p>
+            <p className="text-sm text-slate-600 dark:text-slate-400">
+              Belum punya akun staf?{' '}
+              <Link to="/register" className="text-emerald-600 dark:text-emerald-400 hover:text-emerald-700 font-semibold hover:underline transition">
+                Daftar Akun Baru →
               </Link>
             </p>
           </div>

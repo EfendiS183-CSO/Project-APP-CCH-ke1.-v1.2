@@ -94,15 +94,19 @@ export const usersApi = {
    * Update authenticated user's own profile (cch_profil_pengguna).
    */
   async updateProfile(token, data) {
+    const body = {
+      first_name: data.first_name || '',
+      last_name: data.last_name || '',
+      email: data.email || '',
+      phone: data.phone || '',
+    }
+    if (typeof data.photo === 'string') {
+      body.photo = data.photo
+    }
     return apiRequest('/api/v1/users/profile', {
       method: 'PUT',
       token,
-      body: {
-        first_name: data.first_name || '',
-        last_name: data.last_name || '',
-        email: data.email || '',
-        phone: data.phone || '',
-      },
+      body,
     })
   },
 

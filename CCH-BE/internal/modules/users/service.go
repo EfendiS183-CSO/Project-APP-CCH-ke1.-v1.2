@@ -28,12 +28,13 @@ func NewService(access *authorization.AccessService, repo Repository) *Service {
 	}
 }
 
-// isAllowedAdmin checks if the user level belongs to an admin role (-1 SysAdmin, 9 Admin UPT, 19 Admin Regional, 29 Admin Pusat)
+// isAllowedAdmin checks if the user level belongs to an admin or supervisory operational role
+// (-1 SysAdmin, 9 Admin UPT, 19 Admin Regional, 20 Kantor Pusat, 29 Admin Pusat, 30 Direksi)
 func isAllowedAdmin(identity authentication.VerifiedIdentity) bool {
 	parts := strings.Split(identity.UserLevelID, ",")
 	for _, p := range parts {
 		p = strings.TrimSpace(p)
-		if p == "-1" || p == "9" || p == "19" || p == "29" {
+		if p == "-1" || p == "9" || p == "19" || p == "20" || p == "29" || p == "30" {
 			return true
 		}
 	}

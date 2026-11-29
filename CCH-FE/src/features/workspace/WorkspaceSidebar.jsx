@@ -1,6 +1,6 @@
 import { Link, NavLink } from 'react-router-dom'
 import { ShieldCheck } from 'lucide-react'
-import { WORKSPACE_NAV } from './workspaceNav.js'
+import { WORKSPACE_NAV, canAccessAdminMenu } from './workspaceNav.js'
 
 const linkClass = ({ isActive }) =>
   `flex items-center gap-3 rounded-xl px-4 py-3 text-sm font-medium transition-all ${
@@ -9,10 +9,13 @@ const linkClass = ({ isActive }) =>
       : 'text-slate-400 hover:bg-slate-800/50 hover:text-white'
   }`
 
-export function WorkspaceSidebar({ onNavigate }) {
+export function WorkspaceSidebar({ onNavigate, userLevel = '' }) {
+  const showAdminSection = canAccessAdminMenu(userLevel)
+  const visibleGroups = WORKSPACE_NAV.filter((group) => !group.adminOnly || showAdminSection)
+
   return (
     <nav className="flex-1 space-y-6 overflow-y-auto px-4 py-6" aria-label="Navigasi workspace">
-      {WORKSPACE_NAV.map((group) => (
+      {visibleGroups.map((group) => (
         <div key={group.label}>
           <p className="mb-3 px-2 text-xs font-semibold uppercase tracking-wider text-slate-500">
             {group.label}
@@ -31,8 +34,10 @@ export function WorkspaceSidebar({ onNavigate }) {
   )
 }
 
-export function SidebarFooter({ username = 'Staf Call Center', role = 'Call Center' }) {
+export function SidebarFooter({ username = 'Staf Call Center', role = 'Call Center', photo = '' }) {
   const initials = username.slice(0, 2).toUpperCase()
+  const hasPhoto = Boolean(photo && photo.startsWith('data:image/'))
+
   return (
     <div className="border-t border-slate-800/50 p-4">
       <Link
@@ -40,9 +45,17 @@ export function SidebarFooter({ username = 'Staf Call Center', role = 'Call Cent
         className="group flex items-center gap-3 rounded-xl px-2 py-1.5 transition hover:bg-slate-800/60"
         title="Lihat & Kelola Profil Saya"
       >
-        <span className="flex h-10 w-10 items-center justify-center rounded-full border-2 border-slate-600 bg-slate-700 text-sm font-bold text-white transition group-hover:border-blue-500">
-          {initials}
-        </span>
+        {hasPhoto ? (
+          <img
+            src={photo}
+            alt={username}
+            className="h-10 w-10 shrink-0 rounded-full border-2 border-slate-600 object-cover transition group-hover:border-blue-500"
+          />
+        ) : (
+          <span className="flex h-10 w-10 shrink-0 items-center justify-center rounded-full border-2 border-slate-600 bg-slate-700 text-sm font-bold text-white transition group-hover:border-blue-500">
+            {initials}
+          </span>
+        )}
         <div className="min-w-0">
           <p className="truncate text-sm font-semibold text-white transition group-hover:text-blue-400">{username}</p>
           <p className="flex items-center gap-1 text-xs text-blue-400">

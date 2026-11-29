@@ -126,14 +126,22 @@ export function AppShell() {
                 </button>
               </div>
             ) : (
-              <NavLink
-                to="/login"
-                state={{ from: location.pathname }}
-                className="inline-flex items-center gap-1.5 px-3.5 py-1.5 rounded-lg text-xs font-semibold border border-slate-300 dark:border-slate-700 bg-white dark:bg-slate-800 text-slate-700 dark:text-slate-200 hover:bg-slate-50 dark:hover:bg-slate-700 shadow-xs transition-colors"
-              >
-                <ShieldCheck size={14} className="text-orange-500" />
-                Login Staf
-              </NavLink>
+              <div className="flex items-center gap-2">
+                <NavLink
+                  to="/register"
+                  className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg text-xs font-semibold text-blue-600 dark:text-blue-400 hover:bg-blue-50 dark:hover:bg-blue-950/50 transition-colors"
+                >
+                  Daftar Staf
+                </NavLink>
+                <NavLink
+                  to="/login"
+                  state={{ from: location.pathname }}
+                  className="inline-flex items-center gap-1.5 px-3.5 py-1.5 rounded-lg text-xs font-semibold border border-slate-300 dark:border-slate-700 bg-white dark:bg-slate-800 text-slate-700 dark:text-slate-200 hover:bg-slate-50 dark:hover:bg-slate-700 shadow-xs transition-colors"
+                >
+                  <ShieldCheck size={14} className="text-orange-500" />
+                  Login Staf
+                </NavLink>
+              </div>
             )}
           </div>
         </div>

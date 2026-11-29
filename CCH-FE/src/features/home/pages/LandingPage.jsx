@@ -73,6 +73,7 @@ export default function LandingPage() {
               >
                 Login Staf
               </Link>
+              <Link to="/register" className="text-sm font-semibold text-blue-600 dark:text-blue-400 hover:text-blue-700 dark:hover:text-blue-300 transition">Daftar Staf</Link>
               <Link 
                 to="/dev-login" 
                 className="btn btn-primary btn-sm"

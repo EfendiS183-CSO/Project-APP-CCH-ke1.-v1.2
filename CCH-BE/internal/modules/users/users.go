@@ -37,6 +37,7 @@ type User struct {
 	UserLevelName   string     `json:"user_level_name,omitempty"`
 	ReportTo        string     `json:"report_to"`
 	OfficeCode      string     `json:"office_code"`
+	Photo           string     `json:"photo,omitempty"`
 	Activated       string     `json:"activated"`          // "Y" or "N"
 	Locked          string     `json:"locked"`             // "Y" or "N"
 	CurrentStatus   string     `json:"current_status"`     // "Login" or "Logout"
@@ -214,11 +215,12 @@ func (cmd ResetPasswordCommand) Validate() (ResetPasswordCommand, error) {
 
 // UpdateProfileCommand represents parameters for user self-service profile update (cch_profil_pengguna)
 type UpdateProfileCommand struct {
-	Username  string `json:"-"`
-	FirstName string `json:"first_name"`
-	LastName  string `json:"last_name"`
-	Email     string `json:"email"`
-	Phone     string `json:"phone"`
+	Username  string  `json:"-"`
+	FirstName string  `json:"first_name"`
+	LastName  string  `json:"last_name"`
+	Email     string  `json:"email"`
+	Phone     string  `json:"phone"`
+	Photo     *string `json:"photo,omitempty"`
 }
 
 // Validate checks and normalizes profile parameters
@@ -228,6 +230,10 @@ func (cmd UpdateProfileCommand) Validate() (UpdateProfileCommand, error) {
 	cmd.LastName = strings.TrimSpace(cmd.LastName)
 	cmd.Email = strings.TrimSpace(cmd.Email)
 	cmd.Phone = strings.TrimSpace(cmd.Phone)
+	if cmd.Photo != nil {
+		trimmed := strings.TrimSpace(*cmd.Photo)
+		cmd.Photo = &trimmed
+	}
 	if cmd.Username == "" {
 		return UpdateProfileCommand{}, ErrUsernameRequired
 	}
