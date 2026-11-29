@@ -83,10 +83,10 @@ func (g *NativeGateway) CreateComplaint(ctx context.Context, verifiedToken strin
 		CustomerAddress:      payload.CustomerAddress,
 		OriginOffice:         payload.OriginOfficeCode,
 		TargetOffice:         payload.DestinationOfficeCode,
-		ComplaintTypeCode:   payload.ComplaintTypeCode,
-		ComplaintSourceCode: payload.ComplaintSourceCode,
-		ShipmentTypeCode:    payload.ShippingServiceCode,
-		ShipmentNumber:      payload.ShipmentNumber,
+		ComplaintTypeCode:    payload.ComplaintTypeCode,
+		ComplaintSourceCode:  payload.ComplaintSourceCode,
+		ShipmentTypeCode:     payload.ShippingServiceCode,
+		ShipmentNumber:       payload.ShipmentNumber,
 		ShipmentOriginOffice: payload.ShipmentOriginOffice,
 		ShipmentTargetOffice: payload.ShipmentTargetOffice,
 		Summary:              payload.ComplaintSummary,
@@ -102,4 +102,3 @@ func (g *NativeGateway) CreateComplaint(ctx context.Context, verifiedToken strin
 
 	return CreateComplaintResult{TicketID: result.ComplaintID}, nil
 }
-

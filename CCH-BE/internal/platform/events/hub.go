@@ -100,4 +100,3 @@ func BroadcastTicketUpdate(ticketID, status, office, message string, payload map
 		Payload:   payload,
 	})
 }
-

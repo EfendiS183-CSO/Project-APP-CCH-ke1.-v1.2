@@ -147,4 +147,3 @@ func (repository *MySQLComplaintRepository) DeleteComplaint(ctx context.Context,
 		Message:     fmt.Sprintf("Pengaduan %s berhasil dibatalkan dan ditutup.", cmd.ComplaintID),
 	}, nil
 }
-

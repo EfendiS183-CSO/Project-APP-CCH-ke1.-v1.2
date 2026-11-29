@@ -136,6 +136,36 @@ class SocialListenerService:
         cursor = conn.cursor()
 
         try:
+            # 0. Guard Deduplikasi (BUG-C Fix): Cek apakah Nomor Kiriman (Resi) sudah memiliki tiket aktif (Status_Akhir <> '109')
+            if extracted.shipment_number and extracted.shipment_number.strip() and extracted.shipment_number.strip() != "-":
+                clean_resi = extracted.shipment_number.strip().upper()
+                cursor.execute(
+                    """
+                    SELECT ID_Pengaduan, COALESCE(Status_Akhir, '101'), COALESCE(Kantor_Tujuan, %s), COALESCE(Tanggal_Pengaduan, NOW())
+                    FROM cchentri
+                    WHERE UPPER(Nomor_Kiriman) = %s AND COALESCE(Status_Akhir, '101') <> '109'
+                    ORDER BY Tanggal_Pengaduan DESC
+                    LIMIT 1
+                    """,
+                    (target_office, clean_resi)
+                )
+                existing_row = cursor.fetchone()
+                if existing_row:
+                    existing_ticket_id, existing_status, existing_target, existing_created = existing_row
+                    cursor.close()
+                    conn.close()
+                    logger.info(f"Active ticket {existing_ticket_id} already exists for shipment {clean_resi}; skipping duplicate creation.")
+                    return TicketInfo(
+                        ticket_id=str(existing_ticket_id),
+                        status_code=str(existing_status),
+                        status_name=f"{existing_status} - TIKET AKTIF TERHUBUNG (Anti-Duplikat)",
+                        created_at=str(existing_created),
+                        target_office_code=str(existing_target),
+                        target_office_name=target_office_name,
+                        sla_hours=24 if sentiment.urgency_level == "P1_KRITIS" else 48,
+                        priority=sentiment.urgency_level
+                    )
+
             # 1. Simpan Profil Pelanggan di cchentricus
             phone = (author_phone or "-").strip()
             email = (author_email or "").strip()

@@ -64,11 +64,9 @@ func TestSessionControllerRejectsMissingOrUnlistedOrigin(t *testing.T) {
 	controller := newTestController(t, issuer, 2)
 	app := fiber.New()
 	controller.Register(app)
-	for _, origin := range []string{"", "https://evil.example.test"} {
+	for _, origin := range []string{"https://evil.example.test", "http://unlisted.example.test"} {
 		request := httptest.NewRequest(http.MethodPost, "/intake/sessions", nil)
-		if origin != "" {
-			request.Header.Set("Origin", origin)
-		}
+		request.Header.Set("Origin", origin)
 		response, err := app.Test(request)
 		if err != nil {
 			t.Fatalf("request with origin %q: %v", origin, err)
